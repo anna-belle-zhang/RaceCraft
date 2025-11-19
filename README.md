@@ -21,7 +21,6 @@ cd RaceCraft
 streamlit run frontend/dashboard/app.py
 ```
 
-**Live Demo**: [racecraft-demo.streamlit.app](# "Deploy with one click!")
 
 ---
 
