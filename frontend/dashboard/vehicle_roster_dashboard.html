@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GR86 Cup Series - Vehicle Roster</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="vehicle_data.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-weight: bold;
+            color: #333;
+            font-size: 0.9em;
+        }
+
+        .control-group input,
+        .control-group select {
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .control-group input:focus,
+        .control-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .stats-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .vehicle-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .vehicle-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+
+        .vehicle-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .vehicle-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .vehicle-info {
+            padding: 20px;
+        }
+
+        .vehicle-name {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .vehicle-detail {
+            font-size: 0.9em;
+            color: #666;
+            margin: 5px 0;
+        }
+
+        .vehicle-team {
+            background: #f0f4ff;
+            color: #667eea;
+            padding: 5px 10px;
+            border-radius: 5px;
+            display: inline-block;
+            font-size: 0.85em;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .vehicle-status {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+
+        .status-active {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .status-pending {
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        .status-retired {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            display: block;
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 2% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .close {
+            color: #999;
+            float: right;
+            font-size: 2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .close:hover {
+            color: #333;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 20px;
+        }
+
+        .vehicle-number-large {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+
+        .modal-header h2 {
+            flex: 1;
+        }
+
+        .modal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-box h4 {
+            color: #667eea;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .info-box .value {
+            font-size: 1.6em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .table-section {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin: 30px 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .table-section h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        thead {
+            background: #667eea;
+            color: white;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+            cursor: pointer;
+        }
+
+        .footer {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            color: #666;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .vehicle-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+            }
+
+            .modal-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 30px 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-container h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .filter-badge {
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            display: inline-block;
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+
+        .filter-badge .remove {
+            margin-left: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>🏁 GR86 Cup Series - Vehicle Roster</h1>
+            <p class="subtitle">Complete vehicle profiles and performance tracking across all 40 cars</p>
+        </header>
+
+        <!-- Controls -->
+        <div class="controls">
+            <div class="control-group">
+                <label>🔍 Search by Number/Name:</label>
+                <input type="text" id="searchInput" placeholder="Enter vehicle number or driver name...">
+            </div>
+            <div class="control-group">
+                <label>🏢 Filter by Team:</label>
+                <select id="teamFilter">
+                    <option value="">All Teams</option>
+                    <option value="Team A">Team A</option>
+                    <option value="Team B">Team B</option>
+                    <option value="Team C">Team C</option>
+                    <option value="Team D">Team D</option>
+                    <option value="Privateer">Privateer</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>📊 Filter by Status:</label>
+                <select id="statusFilter">
+                    <option value="">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="pending">Pending</option>
+                    <option value="retired">Retired</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>&nbsp;</label>
+                <button id="resetBtn" style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;">Reset Filters</button>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats-section">
+            <div class="stat-box">
+                <div class="stat-label">Total Vehicles</div>
+                <div class="stat-value" id="totalVehicles">40</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Active Vehicles</div>
+                <div class="stat-value" id="activeVehicles">38</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Teams</div>
+                <div class="stat-value" id="totalTeams">5</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Avg Best Lap (sec)</div>
+                <div class="stat-value" id="avgLapTime">120.5</div>
+            </div>
+        </div>
+
+        <!-- Vehicle Grid -->
+        <div id="vehicleGrid" class="vehicle-grid"></div>
+
+        <!-- Performance Chart -->
+        <div class="chart-container">
+            <h3>📊 Vehicle Performance Distribution</h3>
+            <div id="performanceChart"></div>
+        </div>
+
+        <!-- Vehicle List Table -->
+        <div class="table-section">
+            <h2>📋 Complete Vehicle List</h2>
+            <table id="vehicleTable"></table>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>🏁 GR86 Cup Series Vehicle Management</p>
+            <p>Last Updated: October 24, 2025</p>
+        </div>
+    </div>
+
+    <!-- Modal for Vehicle Details -->
+    <div id="vehicleModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        // Load real vehicles from embedded data or JSON
+        async function loadVehicles() {
+            try {
+                let rawVehicles = null;
+
+                // First, try to use embedded data (from vehicle_data.js)
+                if (typeof REAL_VEHICLE_DATA !== 'undefined') {
+                    console.log('✅ Loaded embedded vehicle data');
+                    rawVehicles = REAL_VEHICLE_DATA;
+                } else {
+                    // Fallback: try to load from JSON file
+                    console.log('Loading from JSON file...');
+                    const response = await fetch('../../data/vehicle_roster_data.json');
+                    if (!response.ok) {
+                        throw new Error('Could not load vehicle data');
+                    }
+                    rawVehicles = await response.json();
+                }
+
+                // Transform data to match UI format
+                const vehicles = rawVehicles.map((v, index) => {
+                    // Extract vehicle number from vehicle_id (e.g., GR86-002-000 -> 2)
+                    const parts = v.vehicle_id.split('-');
+                    const vehicleNum = parts.length > 1 ? parseInt(parts[1]) : index + 1;
+
+                    return {
+                        number: vehicleNum,
+                        vehicle_id: v.vehicle_id,
+                        driver: v.driver_name,
+                        team: v.team,
+                        bestLap: v.best_lap.toFixed(2),
+                        avgLap: v.avg_lap.toFixed(2),
+                        podiums: Math.floor(v.podiums || 0),
+                        wins: Math.floor(v.wins || 0),
+                        points: Math.floor(v.points || 0),
+                        races: Math.floor(v.races_completed || 0),
+                        status: v.status.toLowerCase() || 'active',
+                        color: `hsl(${(vehicleNum * 9) % 360}, 65%, 50%)`,
+                        reliability: v.reliability.toFixed(1),
+                        consistency: v.consistency.toFixed(1),
+                        lapCount: v.lap_count,
+                        tracksRaced: v.tracks_covered,
+                        driverLevel: v.driver_level || 'Unknown',
+                        driverStars: v.driver_stars || '⭐'
+                    };
+                });
+
+                console.log(`✅ Loaded ${vehicles.length} real vehicles`);
+                return vehicles;
+            } catch (error) {
+                console.error('Error loading vehicles:', error);
+                console.log('Falling back to demo data...');
+                return generateDemoVehicles();
+            }
+        }
+
+        // Fallback demo data generator
+        function generateDemoVehicles() {
+            const vehicles = [];
+            const teams = ['Team A', 'Team B', 'Team C', 'Team D', 'Privateer'];
+            const drivers = [
+                'J. Smith', 'M. Johnson', 'S. Williams', 'D. Brown', 'E. Jones',
+                'R. Martinez', 'L. Garcia', 'K. Anderson', 'T. Taylor', 'C. Thomas',
+                'M. Moore', 'D. Jackson', 'R. White', 'J. Harris', 'L. Martin',
+                'K. Thompson', 'M. Lee', 'B. Davis', 'S. Miller', 'J. Wilson',
+                'R. Rodriguez', 'M. Chen', 'A. Kumar', 'S. Patel', 'J. Kim',
+                'M. Nguyen', 'D. Lopez', 'C. Gomez', 'L. Hernandez', 'A. Reyes',
+                'M. Santos', 'D. Costa', 'S. Silva', 'R. Oliveira', 'J. Pereira',
+                'K. Sousa', 'M. Ribeiro', 'L. Carvalho', 'B. Ferreira', 'A. Alves'
+            ];
+
+            for (let i = 1; i <= 40; i++) {
+                vehicles.push({
+                    number: i,
+                    driver: drivers[i - 1],
+                    team: teams[Math.floor((i - 1) / 8)],
+                    bestLap: (118 + Math.random() * 5).toFixed(2),
+                    avgLap: (120 + Math.random() * 6).toFixed(2),
+                    podiums: Math.floor(Math.random() * 5),
+                    wins: Math.floor(Math.random() * 3),
+                    points: Math.floor(Math.random() * 150),
+                    races: Math.floor(Math.random() * 12) + 1,
+                    status: i <= 38 ? (Math.random() > 0.1 ? 'active' : 'pending') : 'retired',
+                    color: `hsl(${(i * 9) % 360}, 65%, 50%)`,
+                    reliability: (Math.random() * 20 + 80).toFixed(1),
+                    consistency: (Math.random() * 30 + 70).toFixed(1)
+                });
+            }
+
+            return vehicles;
+        }
+
+        let allVehicles = [];
+        let filteredVehicles = [];
+
+        // Initialize Dashboard
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Load vehicles from JSON file
+            allVehicles = await loadVehicles();
+            filteredVehicles = [...allVehicles];
+
+            // Initialize all components
+            renderVehicleCards();
+            renderVehicleTable();
+            renderPerformanceChart();
+            updateStats();
+            setupModal();
+            setupFilters();
+        });
+
+        function setupFilters() {
+            document.getElementById('searchInput').addEventListener('input', applyFilters);
+            document.getElementById('teamFilter').addEventListener('change', applyFilters);
+            document.getElementById('statusFilter').addEventListener('change', applyFilters);
+            document.getElementById('resetBtn').addEventListener('click', resetFilters);
+        }
+
+        function applyFilters() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const teamFilter = document.getElementById('teamFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            filteredVehicles = allVehicles.filter(v => {
+                const matchSearch = !searchTerm ||
+                    v.number.toString().includes(searchTerm) ||
+                    v.driver.toLowerCase().includes(searchTerm);
+                const matchTeam = !teamFilter || v.team === teamFilter;
+                const matchStatus = !statusFilter || v.status === statusFilter;
+
+                return matchSearch && matchTeam && matchStatus;
+            });
+
+            renderVehicleCards();
+            renderVehicleTable();
+            updateStats();
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('teamFilter').value = '';
+            document.getElementById('statusFilter').value = '';
+            filteredVehicles = [...allVehicles];
+            renderVehicleCards();
+            renderVehicleTable();
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('totalVehicles').textContent = filteredVehicles.length;
+            const active = filteredVehicles.filter(v => v.status === 'active').length;
+            document.getElementById('activeVehicles').textContent = active;
+
+            const teams = new Set(filteredVehicles.map(v => v.team)).size;
+            document.getElementById('totalTeams').textContent = teams;
+
+            const avgLap = (filteredVehicles.reduce((sum, v) => sum + parseFloat(v.avgLap), 0) / filteredVehicles.length).toFixed(1);
+            document.getElementById('avgLapTime').textContent = avgLap;
+        }
+
+        function renderVehicleCards() {
+            const grid = document.getElementById('vehicleGrid');
+            grid.innerHTML = '';
+
+            filteredVehicles.forEach(vehicle => {
+                const card = document.createElement('div');
+                card.className = 'vehicle-card';
+                card.innerHTML = `
+                    <div class="vehicle-number" style="background: linear-gradient(135deg, ${vehicle.color} 0%, ${vehicle.color}dd 100%);">
+                        ${vehicle.vehicle_id}
+                    </div>
+                    <div class="vehicle-info">
+                        <div class="vehicle-name">${vehicle.driver}</div>
+                        <div class="vehicle-detail">📊 Level: ${vehicle.driverLevel} ${vehicle.driverStars}</div>
+                        <div class="vehicle-detail">🏢 ${vehicle.team}</div>
+                        <div class="vehicle-detail">⏱️ Best: ${vehicle.bestLap}s</div>
+                        <div class="vehicle-detail">🏆 ${vehicle.wins} Wins · ${vehicle.podiums} Podiums</div>
+                        <div class="vehicle-detail">⭐ ${vehicle.points} Points</div>
+                        <div class="vehicle-team">${vehicle.status.charAt(0).toUpperCase() + vehicle.status.slice(1)}</div>
+                    </div>
+                `;
+                card.addEventListener('click', () => showVehicleDetail(vehicle));
+                grid.appendChild(card);
+            });
+        }
+
+        function showVehicleDetail(vehicle) {
+            const modal = document.getElementById('vehicleModal');
+            const modalBody = document.getElementById('modalBody');
+
+            let html = `
+                <div class="modal-header">
+                    <div class="vehicle-number-large" style="background: linear-gradient(135deg, ${vehicle.color} 0%, ${vehicle.color}dd 100%);">
+                        ${vehicle.vehicle_id}
+                    </div>
+                    <div>
+                        <h2>${vehicle.driver}</h2>
+                        <div style="margin-top: 10px;">
+                            <span class="vehicle-team">${vehicle.team}</span>
+                            <span class="status-badge status-${vehicle.status}">${vehicle.status.toUpperCase()}</span>
+                        </div>
+                        <div style="margin-top: 10px; font-size: 1.2em;">
+                            <strong>Level:</strong> ${vehicle.driverLevel} ${vehicle.driverStars}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-grid">
+                    <div class="info-box">
+                        <h4>Best Lap Time</h4>
+                        <div class="value">${vehicle.bestLap}s</div>
+                    </div>
+                    <div class="info-box">
+                        <h4>Average Lap Time</h4>
+                        <div class="value">${vehicle.avgLap}s</div>
+                    </div>
+                    <div class="info-box">
+                        <h4>Wins</h4>
+                        <div class="value">${vehicle.wins}</div>
+                    </div>
+                    <div class="info-box">
+                        <h4>Podiums</h4>
+                        <div class="value">${vehicle.podiums}</div>
+                    </div>
+                    <div class="info-box">
+                        <h4>Total Points</h4>
+                        <div class="value">${vehicle.points}</div>
+                    </div>
+                    <div class="info-box">
+                        <h4>Races Completed</h4>
+                        <div class="value">${vehicle.races}</div>
+                    </div>
+                    <div class="info-box">
+                        <h4>Reliability</h4>
+                        <div class="value">${vehicle.reliability}%</div>
+                    </div>
+                    <div class="info-box">
+                        <h4>Consistency</h4>
+                        <div class="value">${vehicle.consistency}%</div>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 30px;">Performance Analysis</h3>
+                <ul style="margin: 15px 0 15px 20px; line-height: 1.8;">
+                    <li><strong>Lap Time Gap:</strong> ${(parseFloat(vehicle.avgLap) - parseFloat(vehicle.bestLap)).toFixed(2)}s average to best</li>
+                    <li><strong>Win Rate:</strong> ${(vehicle.wins / vehicle.races * 100).toFixed(1)}% of races won</li>
+                    <li><strong>Podium Rate:</strong> ${((vehicle.wins + vehicle.podiums) / vehicle.races * 100).toFixed(1)}% podium finishes</li>
+                    <li><strong>Points Per Race:</strong> ${(vehicle.points / vehicle.races).toFixed(1)} average</li>
+                    <li><strong>Reliability Score:</strong> ${vehicle.reliability}% - ${vehicle.reliability > 90 ? 'Excellent' : vehicle.reliability > 80 ? 'Good' : 'Fair'}</li>
+                    <li><strong>Consistency:</strong> ${vehicle.consistency}% - ${vehicle.consistency > 85 ? 'Very Consistent' : vehicle.consistency > 75 ? 'Consistent' : 'Variable'}</li>
+                </ul>
+
+                <h3 style="margin-top: 30px;">Vehicle Status</h3>
+                <ul style="margin: 15px 0 15px 20px; line-height: 1.8;">
+                    <li><strong>Status:</strong> ${vehicle.status === 'active' ? '✅ Active and Competing' : vehicle.status === 'pending' ? '⏳ Pending Start' : '❌ Retired'}</li>
+                    <li><strong>Team:</strong> ${vehicle.team}</li>
+                    <li><strong>Driver:</strong> ${vehicle.driver}</li>
+                    <li><strong>Total Races:</strong> ${vehicle.races}</li>
+                    <li><strong>Series Position:</strong> Based on ${vehicle.points} accumulated points</li>
+                </ul>
+            `;
+
+            modalBody.innerHTML = html;
+            modal.classList.add('active');
+        }
+
+        function setupModal() {
+            const modal = document.getElementById('vehicleModal');
+            const closeBtn = document.querySelector('.close');
+
+            closeBtn.addEventListener('click', () => {
+                modal.classList.remove('active');
+            });
+
+            window.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        }
+
+        function renderPerformanceChart() {
+            const topVehicles = [...filteredVehicles]
+                .sort((a, b) => parseFloat(a.bestLap) - parseFloat(b.bestLap))
+                .slice(0, 15);
+
+            const lapTimes = topVehicles.map(v => parseFloat(v.bestLap));
+            const labels = topVehicles.map(v => `${v.vehicle_id} ${v.driver}<br/>${v.driverLevel} ${v.driverStars}`);
+
+            Plotly.newPlot('performanceChart', [{
+                x: labels,
+                y: lapTimes,
+                type: 'bar',
+                marker: {
+                    color: lapTimes.map((lt, i) => {
+                        const minLap = Math.min(...lapTimes);
+                        const ratio = (lt - minLap) / (Math.max(...lapTimes) - minLap);
+                        return `hsl(${ratio * 120}, 65%, 50%)`;
+                    })
+                }
+            }], {
+                title: 'Top 15 Vehicles by Best Lap Time (Lower is Better)',
+                xaxis: {title: 'Vehicle'},
+                yaxis: {title: 'Best Lap Time (seconds)'},
+                height: 400,
+                margin: {b: 100}
+            }, {responsive: true});
+        }
+
+        function renderVehicleTable() {
+            const table = document.getElementById('vehicleTable');
+            table.innerHTML = '';
+
+            // Header
+            const thead = document.createElement('thead');
+            thead.innerHTML = `
+                <tr>
+                    <th>#</th>
+                    <th>Driver</th>
+                    <th>Level</th>
+                    <th>Team</th>
+                    <th>Best Lap</th>
+                    <th>Avg Lap</th>
+                    <th>Wins</th>
+                    <th>Podiums</th>
+                    <th>Points</th>
+                    <th>Races</th>
+                    <th>Status</th>
+                </tr>
+            `;
+            table.appendChild(thead);
+
+            // Body
+            const tbody = document.createElement('tbody');
+            filteredVehicles.forEach(vehicle => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong style="color: ${vehicle.color};">${vehicle.vehicle_id}</strong></td>
+                    <td>${vehicle.driver}</td>
+                    <td><strong>${vehicle.driverLevel} ${vehicle.driverStars}</strong></td>
+                    <td>${vehicle.team}</td>
+                    <td>${vehicle.bestLap}s</td>
+                    <td>${vehicle.avgLap}s</td>
+                    <td>${vehicle.wins}</td>
+                    <td>${vehicle.podiums}</td>
+                    <td>${vehicle.points}</td>
+                    <td>${vehicle.races}</td>
+                    <td><span class="status-badge status-${vehicle.status}">${vehicle.status}</span></td>
+                `;
+                row.style.cursor = 'pointer';
+                row.addEventListener('click', () => showVehicleDetail(vehicle));
+                tbody.appendChild(row);
+            });
+            table.appendChild(tbody);
+        }
+    </script>
+</body>
+</html>

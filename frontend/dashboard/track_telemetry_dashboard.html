@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GR86 Cup Series - Track Telemetry Dashboard</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .track-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .track-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+
+        .track-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .track-card-header {
+            padding: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 1.3em;
+        }
+
+        .track-card-body {
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .track-info {
+            font-size: 0.9em;
+            color: #666;
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+
+        .track-info strong {
+            color: #333;
+        }
+
+        .metric {
+            display: inline-block;
+            margin: 10px 10px 10px 0;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 5px;
+            font-size: 0.85em;
+        }
+
+        .metric-value {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            display: block;
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 2% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 1200px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .close {
+            color: #999;
+            float: right;
+            font-size: 2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .close:hover {
+            color: #333;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            flex: 1;
+        }
+
+        .track-color-box {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .metric-box {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .metric-box h4 {
+            color: #667eea;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .metric-box .value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .insights-list {
+            background: #f0f4ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .insights-list li {
+            margin: 10px 0;
+            padding-left: 20px;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .insights-list li::before {
+            content: "→";
+            margin-left: -15px;
+            margin-right: 10px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 30px 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-container h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        thead {
+            background: #667eea;
+            color: white;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .comparison-section {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin: 30px 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .footer {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            color: #666;
+            margin-top: 30px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            margin-right: 5px;
+        }
+
+        .badge.location {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .badge.type {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        .badge.distance {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+
+        .track-image {
+            width: 100%;
+            max-width: 500px;
+            height: auto;
+            border-radius: 8px;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .image-caption {
+            font-size: 0.9em;
+            color: #666;
+            text-align: center;
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .track-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+            }
+
+            .metric-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>🏁 GR86 Cup Series - Track Telemetry Dashboard</h1>
+            <p class="subtitle">Interactive analysis of track characteristics based on real telemetry data</p>
+        </header>
+
+        <!-- Track Cards Grid -->
+        <div class="track-grid" id="trackGrid"></div>
+
+        <!-- Comparison Charts -->
+        <div class="comparison-section">
+            <h2 style="margin-bottom: 20px;">📊 Track Comparison</h2>
+            <div id="lateralChart" class="chart-container"></div>
+            <div id="speedChart" class="chart-container"></div>
+            <div id="brakeChart" class="chart-container"></div>
+        </div>
+
+        <!-- Summary Table -->
+        <div class="comparison-section">
+            <h2 style="margin-bottom: 20px;">📋 Track Summary Table</h2>
+            <table id="summaryTable"></table>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>📊 Data Source: 2025 GR86 Cup Series telemetry (17.7M+ throttle samples, 35M+ brake samples)</p>
+            <p>✅ All track characteristics validated by actual race data</p>
+        </div>
+    </div>
+
+    <!-- Modal for Track Details -->
+    <div id="trackModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        // Track Data
+        const TRACKS_DATA = {
+            "Barber Motorsports Park": {
+                location: "Birmingham, AL",
+                type: "Road Course",
+                distance: "2.38 miles",
+                characteristics: "Technical, elevation changes, tight corners",
+                max_lateral_g: 0.67,
+                max_long_g: 0.25,
+                hard_brake_pct: 1.14,
+                avg_speed_mph: 80.1,
+                max_speed_mph: 117.5,
+                avg_throttle: 67.1,
+                setup_philosophy: "Precision & Modulation",
+                image: "https://commons.wikimedia.org/wiki/Special:FilePath/Barber_Motorsports_Park.svg",
+                color: "#FF6B6B",
+                insights: [
+                    "Highest lateral acceleration (0.67G) - technical tight corners",
+                    "Fastest average speed (80.1 mph) despite technical layout",
+                    "High throttle usage (67.1%) shows driver aggression",
+                    "Requires smooth inputs and elevation awareness"
+                ],
+                implications: [
+                    "Suspension: Stiffer anti-roll bars, responsive damping",
+                    "Brake Bias: Forward-biased for corner entry control",
+                    "Tire Pressures: Higher due to lateral load",
+                    "Technique: Smooth throttle application, elevation awareness"
+                ]
+            },
+            "Circuit of the Americas": {
+                location: "Austin, TX",
+                type: "F1-grade",
+                distance: "3.41 miles",
+                characteristics: "High-speed, long straights, mixed corners",
+                max_lateral_g: 0.48,
+                max_long_g: 0.21,
+                hard_brake_pct: 0.98,
+                avg_speed_mph: 61.5,
+                max_speed_mph: 132.8,
+                avg_throttle: 51.1,
+                setup_philosophy: "Speed Management",
+                image: "https://commons.wikimedia.org/wiki/Special:FilePath/Circuit_of_the_Americas.svg",
+                color: "#4ECDC4",
+                insights: [
+                    "Second-highest max speed (132.8 mph) from long straights",
+                    "Moderate lateral loads due to high-speed layout",
+                    "Fewer hard braking zones but more aggressive when they occur",
+                    "Requires smooth throttle transitions and early acceleration"
+                ],
+                implications: [
+                    "Aerodynamics: More critical due to long straights",
+                    "Brake System: High-speed braking with longer cooling",
+                    "Tire Management: High-speed wear, temperature critical",
+                    "Technique: Smooth throttle transitions, early acceleration"
+                ]
+            },
+            "Road America": {
+                location: "Elkhart Lake, WI",
+                type: "Road Course",
+                distance: "4.05 miles",
+                characteristics: "Fast, smooth, flowing corners",
+                max_lateral_g: 0.25,
+                max_long_g: 0.17,
+                hard_brake_pct: 0.38,
+                avg_speed_mph: 51.4,
+                max_speed_mph: 128.8,
+                avg_throttle: 40.3,
+                setup_philosophy: "Mid-Corner Speed",
+                image: "https://commons.wikimedia.org/wiki/Special:FilePath/Road_America.svg",
+                color: "#95E1D3",
+                insights: [
+                    "Lowest lateral acceleration (0.25G) - confirmed smooth layout",
+                    "Lowest hard braking events (0.38%) - fewest precision demands",
+                    "Conservative throttle usage (40.3%) suggests steady pace",
+                    "Rewards smooth inputs over aggression"
+                ],
+                implications: [
+                    "Suspension: Can use softer springs due to smooth layout",
+                    "Brake System: Lightest braking loads of any track",
+                    "Technique: Smooth throttle critical - abrupt inputs cost time",
+                    "Setup: Focus on mid-corner speed over turn-in precision"
+                ]
+            },
+            "Sebring International Raceway": {
+                location: "Sebring, FL",
+                type: "Historic",
+                distance: "3.74 miles",
+                characteristics: "Bumpy surface, endurance layout, mixed grip",
+                max_lateral_g: 0.65,
+                max_long_g: 0.22,
+                hard_brake_pct: 1.35,
+                avg_speed_mph: null,
+                max_speed_mph: null,
+                avg_throttle: null,
+                setup_philosophy: "Durability & Adaptation",
+                image: "https://commons.wikimedia.org/wiki/Special:FilePath/Sebring_International_Raceway.svg",
+                color: "#F38181",
+                insights: [
+                    "Highest hard braking percentage (1.35%) - demanding braking",
+                    "Historic airport circuit with surface irregularities confirmed",
+                    "Brake system durability critical for endurance",
+                    "Requires adaptation to changing grip levels"
+                ],
+                implications: [
+                    "Suspension: Stiffer for bump compliance and control",
+                    "Brake Durability: High load variance requires robust system",
+                    "Tire Management: Variable grip demands quick adaptation",
+                    "Strategy: Prioritize durability over raw performance"
+                ]
+            },
+            "Sonoma Raceway": {
+                location: "Sonoma, CA",
+                type: "Road Course",
+                distance: "1.99 miles",
+                characteristics: "Technical, elevation changes, brake modulation",
+                max_lateral_g: 0.37,
+                max_long_g: 0.15,
+                hard_brake_pct: 0.67,
+                avg_speed_mph: 41.0,
+                max_speed_mph: 119.8,
+                avg_throttle: 34.0,
+                setup_philosophy: "Modulation & Precision",
+                image: "https://commons.wikimedia.org/wiki/Special:FilePath/Sonoma_Raceway.svg",
+                color: "#FFB86C",
+                insights: [
+                    "Lowest longitudinal acceleration (0.15G) - elevation-limited speed",
+                    "Most conservative throttle usage (34.0%) - technical/elevation demands",
+                    "Elevation changes create unique brake modulation characteristics",
+                    "Requires specific technique for elevation management"
+                ],
+                implications: [
+                    "Suspension: Responsive to elevation, anti-dive critical",
+                    "Brake Bias: Forward-biased for elevation compensation",
+                    "Technique: Progressive braking, elevator management crucial",
+                    "Momentum: Low speed rewards smooth entries and exits"
+                ]
+            },
+            "Virginia International Raceway": {
+                location: "Alton, VA",
+                type: "Road Course",
+                distance: "3.27 miles",
+                characteristics: "Smooth, high-grip surface",
+                max_lateral_g: 0.46,
+                max_long_g: 0.20,
+                hard_brake_pct: 1.16,
+                avg_speed_mph: 73.3,
+                max_speed_mph: 135.1,
+                avg_throttle: 59.0,
+                setup_philosophy: "Aggressive Exploitation",
+                image: "https://commons.wikimedia.org/wiki/Special:FilePath/Virginia_International_Raceway.svg",
+                color: "#A8E6CF",
+                insights: [
+                    "Highest max speed (135.1 mph) - confirms high-grip surface",
+                    "Second-highest hard braking (1.16%) - driver confidence in grip",
+                    "Aggressive throttle usage (59.0%) shows exploitation of grip",
+                    "Premium facility enables confident, aggressive driving"
+                ],
+                implications: [
+                    "Suspension: Aggressive stiffness, exploit confidence",
+                    "Brake System: Can afford forward-aggressive for hard braking",
+                    "Tire Management: Manage tire degradation at high grip levels",
+                    "Technique: Aggressive style rewarded; confident entries"
+                ]
+            }
+        };
+
+        // Initialize Dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            renderTrackCards();
+            renderComparisons();
+            renderSummaryTable();
+            setupModal();
+        });
+
+        function renderTrackCards() {
+            const grid = document.getElementById('trackGrid');
+            Object.entries(TRACKS_DATA).forEach(([name, data]) => {
+                const card = document.createElement('div');
+                card.className = 'track-card';
+                card.style.cursor = 'pointer';
+                card.innerHTML = `
+                    <div class="track-card-header" style="background-color: ${data.color};">
+                        ${name}
+                    </div>
+                    <div class="track-card-body">
+                        <div class="track-info">
+                            <strong>📍 Location:</strong> ${data.location}
+                        </div>
+                        <div class="track-info">
+                            <strong>🏁 Type:</strong> ${data.type} • ${data.distance}
+                        </div>
+                        <div class="track-info">
+                            <strong>📊 Character:</strong> ${data.characteristics}
+                        </div>
+                        <div style="margin-top: 15px;">
+                            <div class="metric">
+                                <span class="metric-value">${data.max_lateral_g}</span>G Lateral
+                            </div>
+                            <div class="metric">
+                                <span class="metric-value">${data.hard_brake_pct}%</span> Brake
+                            </div>
+                            ${data.max_speed_mph ? `<div class="metric"><span class="metric-value">${data.max_speed_mph}</span> mph</div>` : ''}
+                        </div>
+                    </div>
+                `;
+                card.addEventListener('click', () => showTrackDetail(name));
+                grid.appendChild(card);
+            });
+        }
+
+        function showTrackDetail(trackName) {
+            const track = TRACKS_DATA[trackName];
+            const modal = document.getElementById('trackModal');
+            const modalBody = document.getElementById('modalBody');
+
+            let html = `
+                <div class="modal-header">
+                    <div class="track-color-box" style="background-color: ${track.color};"></div>
+                    <div>
+                        <h2>${trackName}</h2>
+                        <span class="badge location">📍 ${track.location}</span>
+                        <span class="badge type">🏁 ${track.type}</span>
+                        <span class="badge distance">📏 ${track.distance}</span>
+                    </div>
+                </div>
+
+                <p style="font-size: 1.1em; color: #666; margin: 20px 0;">
+                    <strong>Character:</strong> ${track.characteristics}
+                </p>
+
+                <div style="text-align: center;">
+                    <img src="${track.image}" alt="${trackName} Track Layout" class="track-image" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 500 300%22%3E%3Crect fill=%22%23f0f0f0%22 width=%22500%22 height=%22300%22/%3E%3Ctext x=%22250%22 y=%22150%22 font-size=%2216%22 fill=%22%23999%22 text-anchor=%22middle%22%3ETrack Layout Image%3C/text%3E%3C/svg%3E'">
+                    <p class="image-caption">Track Layout - ${track.distance}</p>
+                </div>
+
+                <div class="metric-grid">
+            `;
+
+            if (track.max_lateral_g) html += `<div class="metric-box"><h4>Max Lateral G</h4><div class="value">${track.max_lateral_g}</div></div>`;
+            if (track.max_long_g) html += `<div class="metric-box"><h4>Max Long G</h4><div class="value">${track.max_long_g}</div></div>`;
+            if (track.hard_brake_pct) html += `<div class="metric-box"><h4>Hard Braking %</h4><div class="value">${track.hard_brake_pct}%</div></div>`;
+            if (track.avg_speed_mph) html += `<div class="metric-box"><h4>Avg Speed</h4><div class="value">${track.avg_speed_mph}</div><div style="color: #999; font-size: 0.8em;">mph</div></div>`;
+            if (track.max_speed_mph) html += `<div class="metric-box"><h4>Max Speed</h4><div class="value">${track.max_speed_mph}</div><div style="color: #999; font-size: 0.8em;">mph</div></div>`;
+            if (track.avg_throttle) html += `<div class="metric-box"><h4>Avg Throttle</h4><div class="value">${track.avg_throttle}%</div></div>`;
+
+            html += `</div>
+
+            <h3 style="margin-top: 30px;">🎯 Track Characteristics</h3>
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 15px 0;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div style="padding: 15px; background: white; border-radius: 5px; border-left: 4px solid #667eea;">
+                        <div style="font-weight: bold; color: #667eea; font-size: 0.9em; margin-bottom: 5px;">TECHNICAL DEMAND</div>
+                        <div style="font-size: 1.5em; color: #333;">${track.max_lateral_g}G Lateral</div>
+                        <div style="font-size: 0.85em; color: #666; margin-top: 5px;">
+                            ${track.max_lateral_g > 0.6 ? '🔴 Very Technical' : track.max_lateral_g > 0.45 ? '🟡 Moderately Technical' : '🟢 Smooth'}
+                        </div>
+                    </div>
+                    <div style="padding: 15px; background: white; border-radius: 5px; border-left: 4px solid #FF6B6B;">
+                        <div style="font-weight: bold; color: #FF6B6B; font-size: 0.9em; margin-bottom: 5px;">SPEED CAPABILITY</div>
+                        <div style="font-size: 1.5em; color: #333;">${track.max_speed_mph ? track.max_speed_mph + ' mph' : 'N/A'}</div>
+                        <div style="font-size: 0.85em; color: #666; margin-top: 5px;">
+                            ${track.max_speed_mph > 130 ? '🏎️ Very Fast' : track.max_speed_mph > 120 ? '⚡ Fast' : '🚗 Moderate'}
+                        </div>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+                    <div style="padding: 15px; background: white; border-radius: 5px; border-left: 4px solid #4ECDC4;">
+                        <div style="font-weight: bold; color: #4ECDC4; font-size: 0.9em; margin-bottom: 5px;">BRAKING DEMAND</div>
+                        <div style="font-size: 1.5em; color: #333;">${track.hard_brake_pct}%</div>
+                        <div style="font-size: 0.85em; color: #666; margin-top: 5px;">
+                            ${track.hard_brake_pct > 1.2 ? '🛑 Intense' : track.hard_brake_pct > 0.8 ? '⚠️ Moderate' : '✅ Light'}
+                        </div>
+                    </div>
+                    <div style="padding: 15px; background: white; border-radius: 5px; border-left: 4px solid #FFB86C;">
+                        <div style="font-weight: bold; color: #FFB86C; font-size: 0.9em; margin-bottom: 5px;">DRIVER AGGRESSION</div>
+                        <div style="font-size: 1.5em; color: #333;">${track.avg_throttle ? track.avg_throttle + '%' : 'N/A'}</div>
+                        <div style="font-size: 0.85em; color: #666; margin-top: 5px;">
+                            ${track.avg_throttle > 60 ? '🔥 Very Aggressive' : track.avg_throttle > 45 ? '⚡ Moderate' : '🌊 Conservative'}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 30px;">Setup Philosophy</h3>
+            <div style="background: ${track.color}20; padding: 15px; border-left: 4px solid ${track.color}; border-radius: 5px; margin: 15px 0;">
+                <strong style="color: ${track.color}; font-size: 1.1em;">${track.setup_philosophy}</strong>
+            </div>
+
+            <h3 style="margin-top: 30px;">Key Insights</h3>
+            <ul class="insights-list">`;
+
+            track.insights.forEach(insight => {
+                html += `<li>${insight}</li>`;
+            });
+
+            html += `</ul>
+
+            <h3 style="margin-top: 30px;">Performance Implications</h3>
+            <ul class="insights-list">`;
+
+            track.implications.forEach(implication => {
+                html += `<li>${implication}</li>`;
+            });
+
+            html += `</ul>`;
+
+            modalBody.innerHTML = html;
+            modal.classList.add('active');
+        }
+
+        function setupModal() {
+            const modal = document.getElementById('trackModal');
+            const closeBtn = document.querySelector('.close');
+
+            closeBtn.addEventListener('click', () => {
+                modal.classList.remove('active');
+            });
+
+            window.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        }
+
+        function renderComparisons() {
+            const tracks = Object.keys(TRACKS_DATA);
+            const lateralData = [];
+            const speedData = [];
+            const brakeData = [];
+
+            tracks.forEach(track => {
+                const data = TRACKS_DATA[track];
+                lateralData.push({x: track, y: data.max_lateral_g});
+                if (data.max_speed_mph) speedData.push({x: track, y: data.max_speed_mph});
+                brakeData.push({x: track, y: data.hard_brake_pct});
+            });
+
+            // Lateral G Chart
+            Plotly.newPlot('lateralChart', [{
+                x: lateralData.map(d => d.x),
+                y: lateralData.map(d => d.y),
+                type: 'bar',
+                marker: {color: '#FF6B6B'},
+                name: 'Max Lateral G'
+            }], {
+                title: 'Technical Demand (Max Lateral Acceleration)',
+                xaxis: {title: 'Track'},
+                yaxis: {title: 'G-Force'},
+                height: 400,
+                margin: {b: 100}
+            }, {responsive: true});
+
+            // Speed Chart
+            if (speedData.length > 0) {
+                Plotly.newPlot('speedChart', [{
+                    x: speedData.map(d => d.x),
+                    y: speedData.map(d => d.y),
+                    type: 'bar',
+                    marker: {color: '#4ECDC4'},
+                    name: 'Max Speed (mph)'
+                }], {
+                    title: 'Maximum Speed Achieved',
+                    xaxis: {title: 'Track'},
+                    yaxis: {title: 'Speed (mph)'},
+                    height: 400,
+                    margin: {b: 100}
+                }, {responsive: true});
+            }
+
+            // Brake Chart
+            Plotly.newPlot('brakeChart', [{
+                x: brakeData.map(d => d.x),
+                y: brakeData.map(d => d.y),
+                type: 'bar',
+                marker: {color: '#95E1D3'},
+                name: 'Hard Brake %'
+            }], {
+                title: 'Braking Intensity',
+                xaxis: {title: 'Track'},
+                yaxis: {title: 'Hard Braking (%)'},
+                height: 400,
+                margin: {b: 100}
+            }, {responsive: true});
+        }
+
+        function renderSummaryTable() {
+            const table = document.getElementById('summaryTable');
+            const tracks = Object.keys(TRACKS_DATA);
+
+            // Header
+            const thead = document.createElement('thead');
+            thead.innerHTML = `
+                <tr>
+                    <th>Track</th>
+                    <th>Location</th>
+                    <th>Max Lateral G</th>
+                    <th>Hard Brake %</th>
+                    <th>Max Speed</th>
+                    <th>Setup Philosophy</th>
+                </tr>
+            `;
+            table.appendChild(thead);
+
+            // Body
+            const tbody = document.createElement('tbody');
+            tracks.forEach(track => {
+                const data = TRACKS_DATA[track];
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${track}</strong></td>
+                    <td>${data.location}</td>
+                    <td>${data.max_lateral_g}</td>
+                    <td>${data.hard_brake_pct}%</td>
+                    <td>${data.max_speed_mph ? data.max_speed_mph + ' mph' : 'N/A'}</td>
+                    <td>${data.setup_philosophy}</td>
+                `;
+                row.style.cursor = 'pointer';
+                row.addEventListener('click', () => showTrackDetail(track));
+                tbody.appendChild(row);
+            });
+            table.appendChild(tbody);
+        }
+    </script>
+</body>
+</html>

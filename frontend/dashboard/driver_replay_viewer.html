@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GR86 - Driver Replay Viewer</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="analysis_data.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1em;
+        }
+
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-weight: bold;
+            color: #333;
+            font-size: 0.9em;
+        }
+
+        .control-group select {
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 0.95em;
+            min-width: 250px;
+        }
+
+        .control-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .replay-mode-tabs {
+            display: flex;
+            gap: 10px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-button {
+            padding: 10px 20px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            background: white;
+            color: #333;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-button:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .tab-button.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .replay-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .replay-player {
+            margin-bottom: 30px;
+        }
+
+        .player-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .play-button {
+            padding: 10px 20px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1em;
+        }
+
+        .play-button:hover {
+            background: #229954;
+        }
+
+        .play-button.paused {
+            background: #3498db;
+        }
+
+        .play-button.paused:hover {
+            background: #2980b9;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .speed-control label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .speed-control input {
+            width: 100px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        .timeline-slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+            cursor: pointer;
+            margin: 15px 0;
+        }
+
+        .timeline-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .timeline-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .timeline-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .telemetry-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .telemetry-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .telemetry-label {
+            font-weight: bold;
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .telemetry-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .telemetry-unit {
+            color: #999;
+            font-size: 0.8em;
+        }
+
+        .chart-container {
+            margin: 20px 0;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .comparison-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+        }
+
+        .comparison-card.best {
+            border-color: #27ae60;
+            background: #f0fdf4;
+        }
+
+        .comparison-card.worst {
+            border-color: #e74c3c;
+            background: #fef2f2;
+        }
+
+        .comparison-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .metric-row:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            font-weight: 500;
+            color: #666;
+        }
+
+        .metric-value {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .critical-moments {
+            margin: 20px 0;
+        }
+
+        .moment-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .moment-item {
+            padding: 15px;
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .moment-item:hover {
+            background: #ffe69c;
+            transform: translateX(5px);
+        }
+
+        .moment-item.critical {
+            background: #f8d7da;
+            border-left-color: #e74c3c;
+        }
+
+        .moment-label {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 3px;
+        }
+
+        .moment-details {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        @media (max-width: 768px) {
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .player-controls {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .control-group select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎬 Driver Replay Viewer</h1>
+            <p class="subtitle">Analyze telemetry and replay critical moments from your races</p>
+        </header>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>Select Driver Analysis</label>
+                <select id="driverSelect">
+                    <option value="">Loading drivers...</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="replay-mode-tabs">
+            <button class="tab-button active" data-mode="timeline">📊 Timeline Replay</button>
+            <button class="tab-button" data-mode="comparison">🔄 Best vs Worst</button>
+            <button class="tab-button" data-mode="critical">⚠️ Critical Moments</button>
+            <button class="tab-button" data-mode="telemetry">📈 Full Telemetry Trace</button>
+            <a href="track_position_replay.html" class="tab-button" style="text-decoration: none;">🗺️ Track Position</a>
+        </div>
+
+        <div class="replay-container">
+            <div id="replayContent">
+                <div class="no-data">
+                    <p>Select a driver above to start the replay</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let analysisData = [];
+        let currentAnalysis = null;
+        let currentMode = 'timeline';
+        let isPlaying = false;
+        let playbackSpeed = 1.0;
+        let currentFrame = 0;
+
+        function loadData() {
+            try {
+                if (typeof DRIVER_ANALYSIS_DATA === 'undefined') {
+                    throw new Error('Analysis data not loaded');
+                }
+                analysisData = DRIVER_ANALYSIS_DATA;
+                populateDriverSelect();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                document.getElementById('replayContent').innerHTML =
+                    `<div class="no-data"><p>Error loading analysis data: ${error.message}</p></div>`;
+            }
+        }
+
+        function populateDriverSelect() {
+            const select = document.getElementById('driverSelect');
+            select.innerHTML = '';
+
+            analysisData.forEach((analysis, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${analysis.driver_id} - ${analysis.track} (R${analysis.race})`;
+                select.appendChild(option);
+            });
+
+            select.addEventListener('change', (e) => {
+                const index = e.target.value;
+                if (index !== '') {
+                    currentAnalysis = analysisData[parseInt(index)];
+                    renderReplay(currentMode);
+                }
+            });
+        }
+
+        // Tab switching
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', (e) => {
+                document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentMode = e.target.dataset.mode;
+                if (currentAnalysis) {
+                    renderReplay(currentMode);
+                }
+            });
+        });
+
+        function renderReplay(mode) {
+            if (!currentAnalysis) return;
+
+            switch(mode) {
+                case 'timeline':
+                    renderTimelineReplay();
+                    break;
+                case 'comparison':
+                    renderComparisonReplay();
+                    break;
+                case 'critical':
+                    renderCriticalMomentsReplay();
+                    break;
+                case 'telemetry':
+                    renderFullTelemetryTrace();
+                    break;
+            }
+        }
+
+        function renderTimelineReplay() {
+            const analysis = currentAnalysis;
+            const moments = analysis.moments;
+
+            let html = `
+                <div class="replay-player">
+                    <h2>📊 Lap-by-Lap Telemetry Timeline</h2>
+                    <p style="color: #666; margin-bottom: 20px;">Scrub through the lap to see real-time telemetry data</p>
+
+                    <div class="player-controls">
+                        <button class="play-button" id="playBtn">▶ Play</button>
+                        <div class="speed-control">
+                            <label>Speed:</label>
+                            <select id="speedSelect">
+                                <option value="0.5">0.5x</option>
+                                <option value="1" selected>1x</option>
+                                <option value="2">2x</option>
+                                <option value="5">5x</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <input type="range" id="timelineSlider" class="timeline-slider"
+                           min="0" max="${moments.length - 1}" value="0">
+
+                    <div class="timeline-info">
+                        <span id="currentLap">Lap 1</span>
+                        <span id="totalLaps">of ${moments.length} laps</span>
+                    </div>
+
+                    <div class="telemetry-display" id="telemetryDisplay">
+                    </div>
+
+                    <div class="chart-container">
+                        <div id="timelineChart" style="height: 400px;"></div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('replayContent').innerHTML = html;
+
+            // Setup timeline controls
+            const slider = document.getElementById('timelineSlider');
+            const playBtn = document.getElementById('playBtn');
+            const speedSelect = document.getElementById('speedSelect');
+
+            slider.addEventListener('input', (e) => {
+                currentFrame = parseInt(e.target.value);
+                updateTimelineDisplay();
+            });
+
+            playBtn.addEventListener('click', () => {
+                isPlaying = !isPlaying;
+                playBtn.textContent = isPlaying ? '⏸ Pause' : '▶ Play';
+                playBtn.classList.toggle('paused');
+                if (isPlaying) playTimeline();
+            });
+
+            speedSelect.addEventListener('change', (e) => {
+                playbackSpeed = parseFloat(e.target.value);
+            });
+
+            updateTimelineDisplay();
+            renderTimelineChart();
+        }
+
+        function updateTimelineDisplay() {
+            if (!currentAnalysis || currentFrame >= currentAnalysis.moments.length) return;
+
+            const moment = currentAnalysis.moments[currentFrame];
+            document.getElementById('currentLap').textContent = `Lap ${moment.lap_number}`;
+            document.getElementById('timelineSlider').value = currentFrame;
+
+            const html = `
+                <div class="telemetry-card">
+                    <div class="telemetry-label">Speed</div>
+                    <div class="telemetry-value">${moment.speed_max?.toFixed(1) || '--'}<span class="telemetry-unit">km/h</span></div>
+                </div>
+                <div class="telemetry-card">
+                    <div class="telemetry-label">Throttle</div>
+                    <div class="telemetry-value">${moment.throttle_mean?.toFixed(1) || '--'}<span class="telemetry-unit">%</span></div>
+                </div>
+                <div class="telemetry-card">
+                    <div class="telemetry-label">Brake</div>
+                    <div class="telemetry-value">${moment.brake_max?.toFixed(1) || '--'}<span class="telemetry-unit">%</span></div>
+                </div>
+                <div class="telemetry-card">
+                    <div class="telemetry-label">Quality</div>
+                    <div class="telemetry-value">${moment.score?.toFixed(1) || '--'}<span class="telemetry-unit">/100</span></div>
+                </div>
+            `;
+            document.getElementById('telemetryDisplay').innerHTML = html;
+        }
+
+        function playTimeline() {
+            if (!isPlaying) return;
+
+            currentFrame++;
+            if (currentFrame >= currentAnalysis.moments.length) {
+                isPlaying = false;
+                document.getElementById('playBtn').textContent = '▶ Play';
+                document.getElementById('playBtn').classList.remove('paused');
+                return;
+            }
+
+            updateTimelineDisplay();
+            setTimeout(playTimeline, (100 / playbackSpeed));
+        }
+
+        function renderTimelineChart() {
+            const moments = currentAnalysis.moments;
+            const lapNumbers = moments.map((m, i) => `Lap ${i + 1}`);
+            const throttles = moments.map(m => m.throttle_mean);
+            const brakes = moments.map(m => m.brake_max);
+            const speeds = moments.map(m => m.speed_max);
+
+            Plotly.newPlot('timelineChart', [
+                { x: lapNumbers, y: throttles, name: 'Throttle (%)', type: 'scatter', mode: 'lines+markers', line: { color: '#f39c12' } },
+                { x: lapNumbers, y: brakes, name: 'Brake (%)', type: 'scatter', mode: 'lines+markers', line: { color: '#e74c3c' } },
+                { x: lapNumbers, y: speeds, name: 'Speed (km/h)', type: 'scatter', mode: 'lines+markers', line: { color: '#3498db' }, yaxis: 'y2' }
+            ], {
+                title: 'Telemetry Timeline',
+                xaxis: { title: 'Lap' },
+                yaxis: { title: 'Throttle / Brake (%)' },
+                yaxis2: { title: 'Speed (km/h)', overlaying: 'y', side: 'right' },
+                hovermode: 'x unified',
+                margin: { r: 80 }
+            }, { responsive: true });
+        }
+
+        function renderComparisonReplay() {
+            const moments = currentAnalysis.moments;
+            const best = moments.reduce((max, m) => m.score > max.score ? m : max);
+            const worst = moments.reduce((min, m) => m.score < min.score ? m : min);
+
+            let html = `
+                <div class="replay-player">
+                    <h2>🔄 Best vs Worst Lap Comparison</h2>
+                    <p style="color: #666; margin-bottom: 20px;">See the difference between your best and worst laps</p>
+
+                    <div class="comparison-grid">
+                        <div class="comparison-card best">
+                            <div class="comparison-title">🏆 Best Lap #${best.lap_number}</div>
+                            <div class="metric-row">
+                                <span class="metric-label">Quality Score</span>
+                                <span class="metric-value">${best.score.toFixed(1)}/100</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Lap Duration</span>
+                                <span class="metric-value">${best.lap_duration.toFixed(2)}s</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Throttle</span>
+                                <span class="metric-value">${best.throttle_mean.toFixed(1)}%</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Brake</span>
+                                <span class="metric-value">${best.brake_max.toFixed(1)}%</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Speed</span>
+                                <span class="metric-value">${best.speed_max.toFixed(1)}km/h</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Lateral G</span>
+                                <span class="metric-value">${best.lateral_g.toFixed(3)}g</span>
+                            </div>
+                        </div>
+
+                        <div class="comparison-card worst">
+                            <div class="comparison-title">📉 Worst Lap #${worst.lap_number}</div>
+                            <div class="metric-row">
+                                <span class="metric-label">Quality Score</span>
+                                <span class="metric-value">${worst.score.toFixed(1)}/100</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Lap Duration</span>
+                                <span class="metric-value">${worst.lap_duration.toFixed(2)}s</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Throttle</span>
+                                <span class="metric-value">${worst.throttle_mean.toFixed(1)}%</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Brake</span>
+                                <span class="metric-value">${worst.brake_max.toFixed(1)}%</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Speed</span>
+                                <span class="metric-value">${worst.speed_max.toFixed(1)}km/h</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Lateral G</span>
+                                <span class="metric-value">${worst.lateral_g.toFixed(3)}g</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Improvement Potential</div>
+                            <div class="stat-value">${((best.score - worst.score) / best.score * 100).toFixed(1)}%</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Speed Gain</div>
+                            <div class="stat-value">${(best.speed_max - worst.speed_max).toFixed(1)}km/h</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Throttle Diff</div>
+                            <div class="stat-value">${Math.abs(best.throttle_mean - worst.throttle_mean).toFixed(1)}%</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Brake Diff</div>
+                            <div class="stat-value">${Math.abs(best.brake_max - worst.brake_max).toFixed(1)}%</div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div id="comparisonChart" style="height: 400px;"></div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('replayContent').innerHTML = html;
+            renderComparisonChart(best, worst);
+        }
+
+        function renderComparisonChart(best, worst) {
+            Plotly.newPlot('comparisonChart', [
+                { x: ['Quality', 'Throttle', 'Brake', 'Speed', 'Lateral G'],
+                  y: [best.score, best.throttle_mean, best.brake_max, best.speed_max / 2, best.lateral_g * 100],
+                  name: `Best (Lap ${best.lap_number})`,
+                  type: 'bar',
+                  marker: { color: '#27ae60' } },
+                { x: ['Quality', 'Throttle', 'Brake', 'Speed', 'Lateral G'],
+                  y: [worst.score, worst.throttle_mean, worst.brake_max, worst.speed_max / 2, worst.lateral_g * 100],
+                  name: `Worst (Lap ${worst.lap_number})`,
+                  type: 'bar',
+                  marker: { color: '#e74c3c' } }
+            ], {
+                title: 'Best vs Worst Lap Metrics',
+                barmode: 'group',
+                hovermode: 'x unified'
+            }, { responsive: true });
+        }
+
+        function renderCriticalMomentsReplay() {
+            const moments = currentAnalysis.moments.filter(m => m.category === 'critical_error' || m.category === 'mistake');
+
+            let html = `
+                <div class="replay-player">
+                    <h2>⚠️ Critical Moments Replay</h2>
+                    <p style="color: #666; margin-bottom: 20px;">Review your mistakes and learn how to avoid them</p>
+
+                    <div class="critical-moments">
+                        <h3>Found ${moments.length} critical moments</h3>
+                        <div class="moment-list">
+            `;
+
+            moments.forEach(moment => {
+                const isCritical = moment.category === 'critical_error';
+                html += `
+                    <div class="moment-item ${isCritical ? 'critical' : ''}">
+                        <div class="moment-label">
+                            ${isCritical ? '🔴 Critical Error' : '🟡 Mistake'} - Lap ${moment.lap_number}
+                        </div>
+                        <div class="moment-details">
+                            Score: ${moment.score.toFixed(1)}/100
+                            ${moment.moment_type ? `| Issue: ${moment.moment_type}` : ''}
+                            ${moment.brake_fade ? '| Brake Fade' : ''}
+                            ${moment.throttle_spike ? '| Throttle Spike' : ''}
+                            ${moment.rpm_drop ? '| RPM Drop' : ''}
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div id="criticalChart" style="height: 400px;"></div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('replayContent').innerHTML = html;
+            renderCriticalChart();
+        }
+
+        function renderCriticalChart() {
+            const moments = currentAnalysis.moments;
+            const colors = moments.map(m => {
+                switch(m.category) {
+                    case 'excellent': return '#27ae60';
+                    case 'good': return '#3498db';
+                    case 'average': return '#f39c12';
+                    case 'mistake': return '#e74c3c';
+                    case 'critical_error': return '#c0392b';
+                    default: return '#95a5a6';
+                }
+            });
+
+            Plotly.newPlot('criticalChart', [{
+                x: moments.map((m, i) => `Lap ${i + 1}`),
+                y: moments.map(m => m.score),
+                type: 'bar',
+                marker: { color: colors },
+                hovertemplate: '<b>%{x}</b><br>Score: %{y:.1f}/100<extra></extra>'
+            }], {
+                title: 'Quality Score Distribution - Critical Moments Highlighted',
+                xaxis: { title: 'Lap' },
+                yaxis: { title: 'Quality Score (0-100)' },
+                hovermode: 'x'
+            }, { responsive: true });
+        }
+
+        function renderFullTelemetryTrace() {
+            const moments = currentAnalysis.moments;
+
+            let html = `
+                <div class="replay-player">
+                    <h2>📈 Full Telemetry Trace</h2>
+                    <p style="color: #666; margin-bottom: 20px;">Detailed telemetry curves for throttle, brake, and speed</p>
+
+                    <div class="chart-container">
+                        <div id="throttleChart" style="height: 300px;"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div id="brakeChart" style="height: 300px;"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div id="speedChart" style="height: 300px;"></div>
+                    </div>
+
+                    <div style="margin-top: 30px;">
+                        <h3>Telemetry Statistics</h3>
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-label">Avg Throttle</div>
+                                <div class="stat-value">${(moments.reduce((sum, m) => sum + m.throttle_mean, 0) / moments.length).toFixed(1)}%</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Max Speed</div>
+                                <div class="stat-value">${Math.max(...moments.map(m => m.speed_max)).toFixed(1)}km/h</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Avg Brake</div>
+                                <div class="stat-value">${(moments.reduce((sum, m) => sum + m.brake_max, 0) / moments.length).toFixed(1)}%</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Avg Lateral G</div>
+                                <div class="stat-value">${(moments.reduce((sum, m) => sum + m.lateral_g, 0) / moments.length).toFixed(3)}g</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('replayContent').innerHTML = html;
+            renderTelemetryCharts();
+        }
+
+        function renderTelemetryCharts() {
+            const moments = currentAnalysis.moments;
+            const lapLabels = moments.map((m, i) => `L${i + 1}`);
+
+            // Throttle chart
+            Plotly.newPlot('throttleChart', [{
+                x: lapLabels,
+                y: moments.map(m => m.throttle_mean),
+                fill: 'tozeroy',
+                type: 'scatter',
+                name: 'Throttle',
+                line: { color: '#f39c12', width: 3 },
+                fillcolor: 'rgba(243, 156, 18, 0.2)'
+            }], {
+                title: 'Throttle Control Throughout Race',
+                xaxis: { title: 'Lap' },
+                yaxis: { title: 'Throttle (%)' },
+                hovermode: 'x unified'
+            }, { responsive: true });
+
+            // Brake chart
+            Plotly.newPlot('brakeChart', [{
+                x: lapLabels,
+                y: moments.map(m => m.brake_max),
+                fill: 'tozeroy',
+                type: 'scatter',
+                name: 'Brake',
+                line: { color: '#e74c3c', width: 3 },
+                fillcolor: 'rgba(231, 76, 60, 0.2)'
+            }], {
+                title: 'Brake Pressure Throughout Race',
+                xaxis: { title: 'Lap' },
+                yaxis: { title: 'Brake (%)' },
+                hovermode: 'x unified'
+            }, { responsive: true });
+
+            // Speed chart
+            Plotly.newPlot('speedChart', [{
+                x: lapLabels,
+                y: moments.map(m => m.speed_max),
+                fill: 'tozeroy',
+                type: 'scatter',
+                name: 'Speed',
+                line: { color: '#3498db', width: 3 },
+                fillcolor: 'rgba(52, 152, 219, 0.2)'
+            }], {
+                title: 'Maximum Speed Throughout Race',
+                xaxis: { title: 'Lap' },
+                yaxis: { title: 'Speed (km/h)' },
+                hovermode: 'x unified'
+            }, { responsive: true });
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>

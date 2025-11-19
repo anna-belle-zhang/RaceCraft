@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GR86 Cup Series - Driver Improvement Dashboard</title>
+    <link rel="stylesheet" href="styles/dashboard_base.css">
+    <link rel="stylesheet" href="styles/driver_improvement_dashboard.css">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="analysis_data.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏁 Driver Improvement Dashboard</h1>
+            <p class="subtitle">Analyze your performance, identify mistakes, and improve your driving</p>
+        </header>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>Select Driver:</label>
+                <select id="driverSelect">
+                    <option value="">Loading...</option>
+                </select>
+            </div>
+            <a href="driver_replay_viewer.html" class="control-button">🎬 Launch Replay Viewer</a>
+        </div>
+
+        <div id="content">
+            <div class="no-data">Loading driver performance data...</div>
+        </div>
+    </div>
+
+    <script type="module" src="js/driver_improvement_dashboard.js"></script>
+</body>
+</html>

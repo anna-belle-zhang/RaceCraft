@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GR86 - Track Position Replay</title>
+    <link rel="stylesheet" href="styles/dashboard_base.css">
+    <link rel="stylesheet" href="styles/track_position_replay.css">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="analysis_data.js"></script>
+    <script src="track_maps.js"></script>
+    
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🗺️ Track Position Replay</h1>
+            <p class="subtitle">See WHERE on the track you made mistakes and what you should do</p>
+        </header>
+
+        <div class="controls grid">
+            <div class="control-group">
+                <label>Select Driver</label>
+                <select id="driverSelect">
+                    <option value="">Loading...</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>Select Lap</label>
+                <select id="lapSelect">
+                    <option value="">Choose driver first...</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="replayContent">
+            <div class="no-data">
+                <p>Select a driver and lap above to see track position replay</p>
+                <p style="font-size: 0.9em; margin-top: 10px; color: #aaa;">
+                    This feature shows where on the track you made mistakes
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/track_position_replay.js"></script>
+</body>
+</html>
