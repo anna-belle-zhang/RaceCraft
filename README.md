@@ -27,7 +27,7 @@ streamlit run frontend/dashboard/app.py
 ## 🏆 Hackathon Highlights
 
 ### 💡 Innovation
-- **AI Coach Integration**: Azure OpenAI GPT-4 provides contextual racing advice
+- **AI Coach Integration**: Azure OpenAI GPT provides contextual racing advice
 - **Real-time Telemetry**: Live brake fade detection and throttle spike analysis
 - **Multi-track Analytics**: 12 professional circuits with comprehensive data
 - **Driver Progression**: Track improvement across sessions and seasons
@@ -82,7 +82,7 @@ streamlit run frontend/dashboard/app.py
 |-----------|------------|---------|
 | **Frontend** | Streamlit | Interactive web dashboard |
 | **Backend** | Python 3.11+ | Analytics engine and API |
-| **AI Engine** | Azure OpenAI GPT-4 | Conversational coaching |
+| **AI Engine** | Azure OpenAI GPT | Conversational coaching |
 | **Data Processing** | Pandas, NumPy | Telemetry analysis |
 | **Visualization** | Plotly, Altair | Interactive charts |
 | **Data Storage** | Parquet, JSON | Efficient data formats |
@@ -130,7 +130,7 @@ Create `.env` file with your credentials:
 ```env
 AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
 AZURE_OPENAI_KEY=your-api-key-here
-AZURE_OPENAI_DEPLOYMENT=gpt-4
+AZURE_OPENAI_DEPLOYMENT=gpt-4o
 AZURE_OPENAI_API_VERSION=2024-12-01-preview
 ```
 
